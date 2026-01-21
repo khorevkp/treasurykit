@@ -69,3 +69,6 @@ temp/
 
 # User-specific files
 .user
+*.xml
+*.xlsx
+tests.py
