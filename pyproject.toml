@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "treasurykit"
+version = "0.1.0"
+description = "Utilities for finance and treasury specialists: ISO 20022 and MT parsers, FX rates, VAT checks."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { file = "LICENSE" }
+authors = [
+  { name = "TreasuryKit Contributors" }
+]
+keywords = ["treasury", "finance", "iso20022", "swift", "mt940", "fx", "ecb", "vat", "vies"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Intended Audience :: Financial and Insurance Industry",
+  "Topic :: Office/Business :: Financial",
+]
+dependencies = [
+  "pandas>=1.3",
+  "requests>=2.28",
+  "lxml>=4.9",
+  "zeep>=4.2",
+]
+
+[project.urls]
+Homepage = "https://github.com/khorevkp/treasurykit"
+Repository = "https://github.com/khorevkp/treasurykit"
+Issues = "https://github.com/khorevkp/treasurykit/issues"
+
+[project.optional-dependencies]
+excel = [
+  "xlsxwriter>=3.0",
+  "openpyxl>=3.0",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["treasurykit*"]
+exclude = []
