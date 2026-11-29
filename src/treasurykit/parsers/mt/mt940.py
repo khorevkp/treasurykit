@@ -1,8 +1,34 @@
+"""treasurykit.parsers.mt.mt940
+---------------------------------
+
+Lightweight utilities to parse SWIFT MT940 statement files into Python data
+structures. The implementation is intentionally pragmatic to accommodate the
+variety seen in bank exports and multi-page statements.
+
+Notes
+-----
+- The parsing strategy focuses on common tags (e.g., 25, 28C, 60F/60M, 61, 86,
+  62F/62M). Fields not required for typical reconciliation workflows are left
+  as raw strings.
+"""
+
 import re
 from typing import Dict, Any
 
 def parse_fieldsMT940(raw_text: str) -> Dict[str, Any]:
-    """Extracts tag-value pairs. Optimized for MT940 where tags repeat (like 61/86)."""
+    """Extract MT940 tag-value pairs from Block 4-like content.
+
+    Parameters
+    ----------
+    raw_text : str
+        Content of the MT940 block (usually the content of {4: ... -}).
+
+    Returns
+    -------
+    list[tuple[str, str]]
+        List of (tag, value) preserving order. Tags include repeats such as
+        61 and 86 entries.
+    """
     # Pattern looks for :TAG: and captures content until the next :TAG: or block end
     fields = re.findall(r'(?s)(:\d{2}[A-Z]*?:)(.*?)(?=\n:\d{2}[A-Z]*?:|$)', raw_text)
 
@@ -13,9 +39,22 @@ def parse_fieldsMT940(raw_text: str) -> Dict[str, Any]:
 
 
 def parse_mt940(file_content: str) -> Dict[str, Any]:
-    """
-    Parses a SWIFT MT940 statement file into a structured dictionary.
-    Handles multi-page statements by consolidating transactions.
+    """Parse a SWIFT MT940 statement into a structured dictionary.
+
+    The function tolerates multi-page statements by iterating over all
+    occurrences of Block 4 and merging the results. Transaction details (tag
+    86) are attached to the preceding transaction line (tag 61) when present.
+
+    Parameters
+    ----------
+    file_content : str
+        Full text content of the MT940 file.
+
+    Returns
+    -------
+    dict
+        A dictionary with keys: account_iban, statement_number,
+        opening_balance, closing_balance, transactions.
     """
     # 1. Extract all Block 4 contents (handles multiple {4:...} blocks in one file)
     blocks = re.findall(r'\{4:\s*(.*?)\s*\n-\}', file_content, re.DOTALL)
@@ -70,7 +109,19 @@ def parse_mt940(file_content: str) -> Dict[str, Any]:
 
 
 def parse_balance(value: str) -> Dict[str, Any]:
-    """Parses MT940 balance strings like D260401EUR1788229,07"""
+    """Parse an MT940 balance field (e.g., D260401EUR1788229,07).
+
+    Parameters
+    ----------
+    value : str
+        Raw content of tag 60F/60M/62F/62M.
+
+    Returns
+    -------
+    dict
+        Normalized dictionary with type, date, currency, amount; if the value
+        does not match the expected pattern, returns {'raw': value}.
+    """
     # Format: [D/C][Date:6][Currency:3][Amount]
     match = re.match(r'([DC])(\d{6})([A-Z]{3})([\d,]+)', value)
     if match:
@@ -85,7 +136,20 @@ def parse_balance(value: str) -> Dict[str, Any]:
 
 
 def parse_tag_61(value: str) -> Dict[str, Any]:
-    """Parses the structured transaction line in Tag 61."""
+    """Parse the structured transaction line contained in Tag 61.
+
+    Parameters
+    ----------
+    value : str
+        Raw content of the 61 tag.
+
+    Returns
+    -------
+    dict
+        Dictionary with normalized fields value_date, amount, dc_mark,
+        tx_type, reference, and a placeholder 'details' to be filled with tag
+        86 if present. When parsing fails, includes the raw value.
+    """
     # Simplified regex for Tag 61 components:
     # ValueDate[EntryDate]DebitCreditMark[FundCode]AmountTransactionTypeCustomerRef
     pattern = r'(\d{6})(\d{4})?([DC])([A-Z])?([\d,]+)([A-Z]{4})(.*)'

@@ -1,16 +1,38 @@
+"""treasurykit.tax.vies
+------------------------
+
+Simple wrapper around the European Commission's VIES service for validating EU
+VAT numbers. This module provides a convenience function that invokes the SOAP
+endpoint and returns a lightweight dictionary with the validation outcome.
+
+Notes
+-----
+- Requires the 'zeep' package for SOAP communication.
+- Network availability and VIES service uptime impact responses.
+"""
+
 from zeep import Client
 
 def check_vat_rate(country_code, vat_number):
-    """
-    Connects to the VIES VAT number validation service and checks a VAT number.
+    """Validate a VAT number using the EU VIES service.
 
-    Args:
-        country_code (str): The two-letter country code (e.g., 'DE', 'FR').
-        vat_number (str): The VAT number to check (without the country code).
+    Parameters
+    ----------
+    country_code : str
+        Two-letter ISO country code, e.g., 'DE', 'FR'.
+    vat_number : str
+        VAT number without the country code.
 
-    Returns:
-        dict: A dictionary containing the validation result.
-              Returns None if an error occurs during the connection.
+    Returns
+    -------
+    dict | None
+        Dictionary with keys: countryCode, vatNumber, valid, name, address; or
+        None if an error occurs while contacting the service.
+
+    Notes
+    -----
+    - The VIES service may throttle or be temporarily unavailable; callers
+      should plan for transient failures and consider retry policies.
     """
     wsdl_url = "https://ec.europa.eu/taxation_customs/vies/services/checkVatService.wsdl"
     try:
